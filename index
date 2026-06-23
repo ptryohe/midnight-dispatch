@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Midnight Kitchen Dispatch</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0b0f1a;
+  color: white;
+}
+
+header {
+  padding: 10px;
+  background: #11182a;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+h1 { font-size: 18px; margin: 0; }
+
+#scoreboard {
+  font-size: 14px;
+}
+
+.container {
+  display: flex;
+  height: calc(100vh - 50px);
+}
+
+.column {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  border-right: 1px solid #222;
+}
+
+.column:last-child {
+  border-right: none;
+}
+
+h2 {
+  font-size: 14px;
+  color: #9ad;
+}
+
+.order {
+  background: #1a2238;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-left: 5px solid #3fa9f5;
+}
+
+.order.red { border-left-color: #ff4d4d; }
+.order.green { border-left-color: #3cff88; }
+.order.yellow { border-left-color: #ffd24d; }
+
+button {
+  margin-top: 5px;
+  padding: 5px;
+  width: 100%;
+  border: none;
+  cursor: pointer;
+  background: #2b3b63;
+  color: white;
+}
+
+button:hover {
+  background: #3c5390;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🍔 MIDNIGHT DISPATCH SYSTEM</h1>
+  <div id="scoreboard">
+    Score: <span id="score">0</span> |
+    Mistakes: <span id="mistakes">0</span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="column">
+    <h2>INCOMING ORDERS</h2>
+    <div id="incoming"></div>
+  </div>
+
+  <div class="column">
+    <h2>IN PROGRESS</h2>
+    <div id="progress"></div>
+  </div>
+
+  <div class="column">
+    <h2>READY FOR DELIVERY</h2>
+    <div id="ready"></div>
+  </div>
+
+  <div class="column">
+    <h2>DELIVERED</h2>
+    <div id="done"></div>
+  </div>
+</div>
+
+<script>
+let orderId = 1;
+let score = 0;
+let mistakes = 0;
+
+const stations = ["A", "B", "C", "D", "E"];
+
+function randItem(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function createOrder() {
+  const order = document.createElement("div");
+  order.className = "order yellow";
+
+  const id = orderId++;
+  const station = randItem(stations);
+  const timeLimit = 20 + Math.floor(Math.random() * 20);
+
+  order.innerHTML = `
+    <strong>Order #${id}</strong><br>
+    Station: ${station}<br>
+    Timer: <span class="timer">${timeLimit}</span>s<br>
+
+    <button onclick="startCooking(this)">Start Cooking</button>
+  `;
+
+  document.getElementById("incoming").appendChild(order);
+
+  let timer = timeLimit;
+  const interval = setInterval(() => {
+    timer--;
+    const t = order.querySelector(".timer");
+    if (t) t.innerText = timer;
+
+    if (timer <= 0) {
+      clearInterval(interval);
+      order.classList.add("red");
+      mistakes++;
+      updateScore();
+      order.innerHTML += "<br><strong>FAILED ORDER</strong>";
+    }
+  }, 1000);
+
+  order.dataset.station = station;
+}
+
+function startCooking(btn) {
+  const order = btn.parentElement;
+  document.getElementById("progress").appendChild(order);
+  order.className = "order yellow";
+
+  btn.remove();
+
+  const readyBtn = document.createElement("button");
+  readyBtn.innerText = "Mark Ready";
+  readyBtn.onclick = () => {
+    document.getElementById("ready").appendChild(order);
+    order.className = "order green";
+
+    const deliverBtn = document.createElement("button");
+    deliverBtn.innerText = "Deliver";
+    deliverBtn.onclick = () => deliver(order);
+
+    order.appendChild(deliverBtn);
+    readyBtn.remove();
+  };
+
+  order.appendChild(readyBtn);
+}
+
+function deliver(order) {
+  const correctStation = order.dataset.station;
+
+  const answer = prompt("Deliver to station (A–E):");
+
+  if (answer && answer.toUpperCase() === correctStation) {
+    document.getElementById("done").appendChild(order);
+    score += 10;
+  } else {
+    mistakes++;
+    alert("Wrong station!");
+  }
+
+  updateScore();
+}
+
+function updateScore() {
+  document.getElementById("score").innerText = score;
+  document.getElementById("mistakes").innerText = mistakes;
+}
+
+// spawn orders
+setInterval(createOrder, 4000);
+createOrder();
+</script>
+
+</body>
+</html>
